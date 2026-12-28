@@ -191,6 +191,55 @@ async function searchUsers(){
 }
 
 //===================================================
+// Copy the GitHub profile URL with per-card feedback
+//===================================================
+function createCopyProfileControl(user){
+    const control = document.createElement("div");
+    control.classList.add("copy-profile-control");
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.classList.add("copy-profile-btn");
+    copyBtn.textContent = "Copy Link";
+    copyBtn.setAttribute("aria-label", `Copy Link for ${user.login}`);
+
+    const feedback = document.createElement("div");
+    feedback.classList.add("copy-profile-feedback");
+    feedback.setAttribute("role", "status");
+    control.append(copyBtn, feedback);
+
+    let feedbackTimer;
+    let copying = false;
+    copyBtn.addEventListener("click", async function(event){
+        event.preventDefault();
+        event.stopPropagation();
+        if(copying) return;
+
+        copying = true;
+        clearTimeout(feedbackTimer);
+        feedback.textContent = "";
+        try {
+            if(typeof user.html_url !== "string" || !user.html_url){
+                throw new Error("Profile URL unavailable");
+            }
+            await navigator.clipboard.writeText(user.html_url);
+            feedback.textContent = "Copied!";
+        }
+        catch(error){
+            feedback.textContent = "Could not copy link.";
+        }
+        finally {
+            copying = false;
+            feedbackTimer = setTimeout(function(){
+                feedback.textContent = "";
+            }, 2500);
+        }
+    });
+
+    return control;
+}
+
+//===================================================
 // User Card creation - STANDARD AND TEAMMATES mode
 //===================================================
 function createUserCard(user){
@@ -222,6 +271,7 @@ function createUserCard(user){
     parent.appendChild(card);
     card.appendChild(btn);
     card.appendChild(favBtn);
+    card.appendChild(createCopyProfileControl(user));
 
     favBtn.addEventListener('click', function(){
 
